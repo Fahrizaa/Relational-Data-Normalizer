@@ -3,276 +3,663 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Relational Data Normalizer AI</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Relational Data Normalizer: UNF, 1NF, 2NF, 3NF, BCNF &amp; ERD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="container">
-    <header class="main-header">
-      <div class="header-badge"><i class="fa-solid fa-wand-magic-sparkles"></i> Gemini-Powered Engine</div>
-      <h1>Relational Data Normalizer</h1>
-      <p>Otomatisasi penguraian dokumen nota, slip gaji, serta kamus data akademik ke dalam bentuk normalisasi 1NF, 2NF, hingga 3NF siap pakai.</p>
+  <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
+
+  <div class="app-shell">
+    <!-- Top Utility Bar & Editorial Masthead -->
+    <header class="site-header">
+      <div class="utility-bar no-print">
+        <div class="brand-mark">
+          <i class="fa-solid fa-database" aria-hidden="true"></i>
+          <span>Relational Data Normalizer</span>
+        </div>
+
+        <div class="utility-actions">
+          <button
+            type="button"
+            id="btn-toggle-api-panel"
+            class="btn btn-subtle btn-compact"
+            aria-expanded="false"
+            aria-controls="api-settings-drawer"
+          >
+            <i class="fa-solid fa-key" aria-hidden="true"></i>
+            <span>API Key Gemini</span>
+            <span id="header-api-status" class="status-tag status-neutral">Opsional</span>
+          </button>
+          <button type="button" id="btn-save-project" class="btn btn-subtle btn-compact" title="Simpan progres proyek sebagai file .json">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+            <span>Simpan</span>
+          </button>
+          <button type="button" id="btn-load-project" class="btn btn-subtle btn-compact" title="Muat proyek tersimpan (.json)">
+            <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+            <span>Muat</span>
+          </button>
+          <button type="button" id="btn-reset-session" class="btn btn-subtle btn-compact btn-danger-ghost" title="Bersihkan seluruh data dan mulai dari awal">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            <span>Reset</span>
+          </button>
+          <input type="file" id="project-file-input" accept="application/json,.json" hidden />
+        </div>
+      </div>
+
+      <!-- Collapsible Gemini API Key Drawer -->
+      <section id="api-settings-drawer" class="api-drawer hidden no-print" aria-label="Pengaturan Gemini API Key">
+        <div class="api-drawer-header">
+          <div>
+            <h2>Pengaturan Gemini API Key (Opsional)</h2>
+            <p class="muted-text">Diperlukan hanya untuk ekstraksi gambar/PDF dan terjemahan narasi aturan bisnis. Impor CSV, paste Excel, tabel manual, dan seluruh engine normalisasi berjalan 100% lokal tanpa API key.</p>
+          </div>
+          <button type="button" id="btn-close-api-panel" class="btn btn-subtle btn-icon" aria-label="Tutup panel pengaturan API Key">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="api-drawer-grid">
+          <div class="api-form-col">
+            <label for="api-key-input" class="field-label">Gemini API Key (disimpan di browser lokal Anda)</label>
+            <div class="inline-form-row">
+              <input type="password" id="api-key-input" class="input-field" placeholder="AIzaSy..." autocomplete="off" />
+              <button type="button" id="btn-save-key" class="btn btn-primary">Simpan Key</button>
+              <button type="button" id="btn-test-key" class="btn btn-secondary">Uji Koneksi</button>
+            </div>
+            <div class="key-feedback" aria-live="polite">
+              <span id="key-status" class="badge hidden"></span>
+              <span id="key-test-detail" class="help-note"></span>
+            </div>
+
+            <div class="model-selector-block">
+              <label for="gemini-model-select" class="field-label">Pilihan Model Gemini</label>
+              <div class="inline-form-row">
+                <select id="gemini-model-select" class="select-field model-select-grow">
+                  <optgroup label="Mode Otomatis (Disarankan)">
+                    <option value="auto-fast">Otomatis: Cepat &amp; Hemat Kuota (Flash Terbaru)</option>
+                    <option value="auto-pro">Otomatis: Akurasi Tinggi (Pro Terbaru, fallback Flash)</option>
+                  </optgroup>
+                  <optgroup id="gemini-discovered-models-group" label="Model Aktif di Akun Anda">
+                    <option value="" disabled>Klik "Muat Daftar Model" setelah memasukkan API Key</option>
+                  </optgroup>
+                </select>
+                <button type="button" id="btn-refresh-models" class="btn btn-subtle btn-compact">
+                  <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Muat Daftar Model
+                </button>
+              </div>
+              <p id="model-select-note" class="help-note" style="margin-top: 6px;">Mode otomatis selalu memprioritaskan versi Gemini terbaru yang aktif di akun Anda dan otomatis berpindah model jika terkena batas kuota.</p>
+            </div>
+          </div>
+
+          <div class="api-info-col">
+            <p class="api-info-title"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Privasi &amp; Kunci Mandiri (BYOK)</p>
+            <p class="muted-text">Kunci hanya disimpan pada <code>localStorage</code> peramban Anda dan dikirim langsung ke <code>generativelanguage.googleapis.com</code> melalui HTTPS tanpa server perantara.</p>
+            <a class="text-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">
+              Buat API Key gratis di Google AI Studio <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <div class="masthead">
+        <h1>Normalisasi Basis Data Relasional</h1>
+        <p class="masthead-lead">Ubah data mentah dari CSV, Excel, tabel manual, atau dokumen nota/PDF menjadi skema 1NF, 2NF, 3NF, hingga BCNF lengkap dengan bukti langkah, analisis anomali, diagram ERD berlabel relasi, dan SQL siap pakai.</p>
+      </div>
     </header>
 
-    <!-- Banner Tampilan Layar (Mobile Advisory) -->
-    <div class="device-advisory-banner">
-      <div class="advisory-icon"><i class="fa-solid fa-display"></i></div>
-      <div class="advisory-text">
-        <strong>Pengalaman Terbaik di Desktop / Laptop</strong>
-        <p>Aplikasi ini mengolah banyak struktur kolom tabel relasional. Jika menggunakan smartphone, <strong>sangat disarankan memutar layar ke mode Landscape atau mode desktop</strong> agar peninjauan tabel dan normalisasi lebih leluasa dan nyaman.</p>
+    <!-- Restore Session Banner -->
+    <div id="restore-session-banner" class="notice-bar notice-info hidden no-print" role="status">
+      <div class="notice-body">
+        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+        <span>Tersimpan sesi proyek dari kunjungan terakhir Anda.</span>
+      </div>
+      <div class="notice-actions">
+        <button type="button" id="btn-restore-session" class="btn btn-primary btn-compact">Pulihkan Sesi</button>
+        <button type="button" id="btn-dismiss-restore" class="btn btn-secondary btn-compact">Abaikan</button>
       </div>
     </div>
 
-    <!-- Stepper 8 Langkah -->
-    <div class="stepper">
-      <div class="step-item active" id="st-1">API Key</div>
-      <div class="step-item" id="st-2">Upload</div>
-      <div class="step-item" id="st-3">Ekstraksi</div>
-      <div class="step-item" id="st-4">Verifikasi & FD</div>
-      <div class="step-item" id="st-5">UNF</div>
-      <div class="step-item" id="st-6">1NF & Primary Key (PK)</div>
-      <div class="step-item" id="st-7">2NF & 3NF</div>
-      <div class="step-item" id="st-8">Ekspor SQL</div>
-    </div>
+    <!-- Stepper 6 Tahap Proporsional (1-to-1 dengan Section Nyata) -->
+    <nav class="step-rail no-print" aria-label="Tahapan Normalisasi">
+      <button type="button" class="step-btn active" data-step="1" data-target="card-step-1" aria-current="step">
+        <span class="step-num">01</span>
+        <span class="step-label">Sumber Data</span>
+      </button>
+      <button type="button" class="step-btn" data-step="2" data-target="card-step-2">
+        <span class="step-num">02</span>
+        <span class="step-label">Tabel &amp; FD</span>
+      </button>
+      <button type="button" class="step-btn" data-step="3" data-target="card-step-3">
+        <span class="step-num">03</span>
+        <span class="step-label">UNF, 1NF &amp; Anomali</span>
+      </button>
+      <button type="button" class="step-btn" data-step="4" data-target="card-step-4">
+        <span class="step-num">04</span>
+        <span class="step-label">2NF, 3NF &amp; BCNF</span>
+      </button>
+      <button type="button" class="step-btn" data-step="5" data-target="card-step-5">
+        <span class="step-num">05</span>
+        <span class="step-label">Diagram ERD</span>
+      </button>
+      <button type="button" class="step-btn" data-step="6" data-target="card-step-6">
+        <span class="step-num">06</span>
+        <span class="step-label">SQL &amp; Ekspor</span>
+      </button>
+    </nav>
 
-    <!-- Step 1: API Key Setup & Security Transparency -->
-    <section class="card" id="card-step-1">
-      <h2><i class="fa-solid fa-key"></i>Pengaturan Gemini API Key</h2>
-      <p class="subtitle">Konfigurasi API key mandiri (Bring Your Own Key) untuk menghubungkan sistem dengan model AI Google.</p>
-
-      <!-- Kotak Edukasi Keamanan & Disclaimer Open Source -->
-      <div class="security-disclaimer">
-        <div class="disclaimer-header">
-          <i class="fa-solid fa-shield-halved"></i>
-          <strong>Transparansi Privasi & Keamanan Kunci API</strong>
-        </div>
-        <p class="disclaimer-text">
-          Aplikasi ini dirancang sebagai proyek <em>open-source</em> yang berjalan <strong>100% di sisi klien (Client-Side Architecture)</strong>.
-        </p>
-        <ul class="disclaimer-points">
-          <li>
-            <strong>Mengapa Memerlukan API Key Mandiri?</strong> Website ini di-host secara publik via GitHub Pages tanpa server terpusat/backend. Menyediakan API Key sentral milik pengembang akan mengakibatkan kuota cepat habis (<em>rate limit</em>) dan risiko pembengkakan biaya tagihan yang tidak realistis untuk proyek nirlaba. Model mandiri ini adalah solusi yang adil dan berkelanjutan bagi seluruh pengguna.
-          </li>
-          <li>
-            <strong>Jaminan Privasi & Keamanan:</strong> API Key Anda <strong>tidak pernah dikirimkan ke server kami atau pihak ketiga mana pun</strong>. Kunci hanya disimpan di <code>localStorage</code> peramban Anda dan dikirim langsung dari browser Anda ke endpoint resmi Google Cloud API (<code>generativelanguage.googleapis.com</code>) menggunakan protokol enkripsi HTTPS aman.
-          </li>
-        </ul>
-      </div>
-
-      <div class="api-key-help">
-        <p><strong>Belum memiliki Gemini API Key?</strong> Buat kunci gratis langsung melalui konsol Google AI Studio:</p>
-        <a class="register-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> Dapatkan Gemini API Key Gratis di Google AI Studio
-        </a>
-      </div>
-
-      <div class="api-key-controls">
-        <label class="sr-only" for="api-key-input">Gemini API Key</label>
-        <input type="password" id="api-key-input" class="input-field" placeholder="Tempel Gemini API Key di sini" autocomplete="off" />
-        <button id="btn-save-key" class="btn-dark"><i class="fa-solid fa-floppy-disk"></i> Simpan Key</button>
-        <button id="btn-test-key" class="btn-outline"><i class="fa-solid fa-plug"></i> Uji Koneksi</button>
-      </div>
-      <div class="key-feedback" aria-live="polite">
-        <span id="key-status" class="badge hidden"></span>
-        <span id="key-test-detail" class="help-note"></span>
-      </div>
-    </section>
-
-    <!-- Step 2: Upload Dokumen & Demo Instan -->
-    <section class="card" id="card-step-2">
-      <h2><i class="fa-solid fa-cloud-arrow-up"></i>Unggah Dokumen / Gunakan Demo</h2>
-      <p class="subtitle">Unggah foto nota, slip gaji, formulir, atau berkas soal / DFD / Kamus Data berformat PDF.</p>
-      
-      <div class="demo-actions">
-        <button id="btn-demo-nota" class="btn-outline"><i class="fa-solid fa-receipt"></i> Demo: Nota Retail</button>
-        <button id="btn-demo-gaji" class="btn-outline"><i class="fa-solid fa-money-check-dollar"></i> Demo: Slip Gaji</button>
-      </div>
-
-      <div class="upload-area" id="drop-zone">
-        <i class="fa-solid fa-file-invoice" style="font-size: 2.4rem; color: var(--primary-accent); margin-bottom: 12px;"></i>
-        <p>Tarik dan lepas berkas gambar atau PDF di sini, atau <strong>klik untuk memilih file</strong></p>
-        <small class="help-note">Mendukung format: PDF, JPG, PNG, atau WEBP.</small>
-        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,application/pdf" hidden />
-      </div>
-
-      <div id="preview-container" class="hidden" style="margin-top: 16px;">
-        <div id="file-info-box" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: #f8fafc; border-radius: var(--radius-sub); border: 1px solid var(--border-subtle); margin-bottom: 16px;">
-          <i id="file-icon" class="fa-solid fa-file-pdf" style="font-size: 2rem; color: #ef4444; flex-shrink: 0;"></i>
-          <div style="min-width: 0; overflow-wrap: anywhere;">
-            <p id="file-name" style="font-weight: 600; font-size: 0.95rem; margin-bottom: 2px;">nama_dokumen.pdf</p>
-            <span id="file-size" style="font-size: 0.8rem; color: var(--text-muted);">Ukuran file</span>
-          </div>
-        </div>
-        <img id="image-preview" src="" alt="Pratinjau Gambar" class="hidden" style="max-height: 250px; max-width: 100%; border-radius: 12px; border: 1px solid var(--border-subtle); margin-bottom: 16px;" />
-        <div class="analyze-actions">
-          <button id="btn-analyze" class="btn-dark"><i class="fa-solid fa-wand-magic-sparkles"></i> Analisis &amp; Ekstrak Data dengan AI</button>
-          <button id="btn-cancel-analyze" class="btn-outline hidden"><i class="fa-solid fa-xmark"></i> Batalkan</button>
-        </div>
-        <p id="analyze-estimate" class="estimate-note">
-          <i class="fa-regular fa-clock"></i> Estimasi waktu analisis: <strong id="estimate-text">-</strong>
-        </p>
-
-        <!-- Panel Loading Analisis AI -->
-        <div id="analyze-loading" class="loading-panel hidden" role="status" aria-live="polite">
-          <div class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="loading-body">
-            <p class="loading-title" id="loading-stage">Mengirim dokumen ke Gemini...</p>
-            <div class="progress-track"><div class="progress-bar" id="loading-progress"></div></div>
-            <p class="loading-meta">
-              <span><i class="fa-solid fa-stopwatch"></i> Berjalan: <strong id="loading-elapsed">0 detik</strong></span>
-              <span><i class="fa-regular fa-hourglass-half"></i> Sisa estimasi: <strong id="loading-remaining">-</strong></span>
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Step 3 & 4: Verifikasi Data Mentah & Editor Aturan Bisnis -->
-    <section class="card hidden" id="card-step-3-4">
-      <h2><i class="fa-solid fa-table"></i>Verifikasi Data Mentah & Aturan Bisnis</h2>
-      <p class="subtitle">Sunting <strong>nama kolom</strong> atau <strong>nilai data</strong> langsung di tabel. AI juga telah menganalisis aturan bisnis dokumen secara otomatis.</p>
-
-      <div id="simulation-notice" class="hidden" style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 14px 18px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem; color: #1e3a8a;">
-        <i class="fa-solid fa-circle-info" style="margin-right: 6px;"></i>
-        <strong>Catatan Simulasi Data AI:</strong> Dokumen yang Anda unggah hanya memuat skema/kamus data tanpa baris data riil. AI secara otomatis membangkitkan <em>data simulasi (dummy tuples)</em> di bawah untuk memvisualisasikan tahapan normalisasi. Anda dapat menyunting nama kolom maupun nilainya.
-      </div>
-
-      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
-        <p><strong>Data Tabel Mentah (Nama Kolom &amp; Isi Dapat Diedit Langsung):</strong></p>
-        <span class="help-note" style="color: #475569;"><i class="fa-solid fa-circle-info"></i> Klik tombol <strong style="color: #ef4444;">×</strong> di samping nama kolom untuk menghapus kolom tumpang tindih</span>
-      </div>
-      <div class="table-wrapper">
-        <table id="raw-data-table"><thead></thead><tbody></tbody></table>
-      </div>
-
-      <div style="margin-top: 32px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
-          <p><strong>Aturan Bisnis / Functional Dependencies (FD):</strong></p>
-          <span class="badge" style="background: #e0e7ff; color: #3730a3; font-weight: normal;"><i class="fa-solid fa-check"></i> Dianalisis otomatis oleh AI</span>
-        </div>
-        <p class="subtitle" style="margin-bottom: 12px;">Aturan di bawah ini dihasilkan dari dokumen. Menambahkan narasi atau FD manual di bawah bersifat <strong>Opsional</strong>.</p>
-
-        <div>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">Daftar Ketergantungan Fungsional (FD) Aktif:</p>
-          <div id="fd-list-container"></div>
-          
-          <div class="fd-manual-row" style="display: flex; gap: 10px; margin-top: 14px;">
-            <input type="text" id="fd-lhs" class="input-field" placeholder="Determinant (X), misal: nim" />
-            <span style="align-self: center; font-weight: bold; color: var(--text-muted);">→</span>
-            <input type="text" id="fd-rhs" class="input-field" placeholder="Dependent (Y), misal: nama_mhs, jur" />
-            <button id="btn-add-fd" class="btn-outline">Tambah FD</button>
+    <main id="main-content">
+      <!-- TAHAP 01: SUMBER DATA -->
+      <section class="stage-card no-print" id="card-step-1" aria-labelledby="heading-step-1">
+        <div class="stage-head">
+          <span class="stage-index">01</span>
+          <div>
+            <h2 id="heading-step-1">Pilih Sumber Data atau Studi Kasus</h2>
+            <p class="stage-desc">Mulai langsung dari salah satu contoh kasus, tempel data dari Excel/CSV tanpa API key, buat tabel manual, atau ekstrak dokumen nota/PDF.</p>
           </div>
         </div>
 
-        <details style="margin-top: 18px; background: #fafafa; border: 1px solid var(--border-subtle); border-radius: var(--radius-sub); padding: 14px 18px;">
-          <summary style="font-size: 0.88rem; font-weight: 600; cursor: pointer; color: var(--text-main);">
-            <i class="fa-solid fa-circle-plus"></i> Tambah Narasi Aturan Tambahan (Opsional)
-          </summary>
-          <div style="margin-top: 12px;">
-            <textarea id="fd-narrative" class="input-field" rows="2" placeholder="Tuliskan jika ada ketentuan bisnis spesifik yang belum terdeteksi..."></textarea>
-            <button id="btn-parse-narrative" class="btn-dark" style="margin-top: 10px; font-size: 0.85rem;">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Terjemahkan Narasi ke FD
+        <!-- Studi Kasus Demo -->
+        <div class="demo-strip" aria-label="Studi Kasus Demo">
+          <span class="strip-label">Studi Kasus Siap Pakai</span>
+          <div class="demo-grid">
+            <button type="button" id="btn-demo-nota" class="demo-card-btn">
+              <span class="demo-title">Nota Retail</span>
+              <span class="demo-meta">4 baris, 2NF &amp; 3NF, tabel asosiatif</span>
+            </button>
+            <button type="button" id="btn-demo-gaji" class="demo-card-btn">
+              <span class="demo-title">Slip Gaji Karyawan</span>
+              <span class="demo-meta">4 baris, ketergantungan transitif jabatan</span>
+            </button>
+            <button type="button" id="btn-demo-krs" class="demo-card-btn">
+              <span class="demo-title">KRS &amp; Nilai Mahasiswa</span>
+              <span class="demo-meta">5 baris, 3-kolom PK komposit, 4 entitas</span>
+            </button>
+            <button type="button" id="btn-demo-bcnf" class="demo-card-btn">
+              <span class="demo-title">Kasus Pelanggaran BCNF</span>
+              <span class="demo-meta">Lulus 3NF, dipecah khusus pada BCNF</span>
             </button>
           </div>
-        </details>
-      </div>
-
-      <button id="btn-process-unf" class="btn-dark" style="margin-top: 28px;">Lanjut ke Formulasi UNF</button>
-    </section>
-
-    <!-- Step 5 & 6: Formulasi UNF, 1NF & Selection Primary Key (Perbaikan Spacing) -->
-    <section class="card hidden" id="card-step-5-6">
-      <h2><i class="fa-solid fa-layer-group"></i> Formulasi UNF, 1NF & Penentuan Primary Key</h2>
-      <p class="subtitle">Tahapan transformasi data dari bentuk non-normal (UNF) ke bentuk normal pertama (1NF).</p>
-      
-      <!-- UNF Sub-Section dengan spacing proporsional -->
-      <div id="unf-section" class="flow-sub-section">
-        <h3 class="sub-section-title">Unnormalized Form (UNF)</h3>
-        <div class="explanation-card">
-          Mengelompokkan data menjadi Atribut Header (Nilai Tunggal) dan Kelompok Berulang (Repeating Group) sebelum proses atomikasi.
         </div>
-        <div id="unf-display"></div>
-      </div>
 
-      <div class="section-divider"></div>
-
-      <!-- 1NF Sub-Section -->
-      <div id="1nf-section" class="flow-sub-section">
-        <h3 class="sub-section-title">First Normal Form (1NF)</h3>
-        <div class="explanation-card">
-          Menghilangkan kelompok berulang sehingga setiap sel bernilai atomik. <strong>Pilih Primary Key</strong> dengan mengklik tombol kolom di bawah.
+        <!-- Tab Mode Input -->
+        <div class="tab-bar" role="tablist" aria-label="Metode Input Data">
+          <button type="button" class="tab-btn active" role="tab" id="tab-btn-csv" aria-selected="true" aria-controls="tab-csv" data-tab="tab-csv">
+            <i class="fa-solid fa-file-csv" aria-hidden="true"></i>
+            <span>Impor CSV / Paste Excel</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-btn-ai" aria-selected="false" aria-controls="tab-ai" data-tab="tab-ai">
+            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+            <span>Unggah Gambar / PDF (Gemini AI)</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-btn-manual" aria-selected="false" aria-controls="tab-manual" data-tab="tab-manual">
+            <i class="fa-solid fa-table-cells" aria-hidden="true"></i>
+            <span>Buat Tabel Manual</span>
+          </button>
         </div>
-        <div id="pk-selector-buttons" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;"></div>
+
+        <!-- Tab Panel 1: CSV / Paste Excel (Default, langsung bisa dipakai offline) -->
+        <div id="tab-csv" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-csv">
+          <div class="toolbar-row">
+            <button type="button" id="btn-pick-csv" class="btn btn-secondary btn-compact">
+              <i class="fa-solid fa-upload" aria-hidden="true"></i> Pilih File .csv / .tsv
+            </button>
+            <button type="button" id="btn-fill-sample-csv" class="btn btn-subtle btn-compact">
+              <i class="fa-solid fa-table" aria-hidden="true"></i> Isi Contoh CSV (dengan sel multi-nilai)
+            </button>
+            <input type="file" id="csv-file-input" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" hidden />
+          </div>
+
+          <label for="csv-paste-input" class="field-label">Data CSV, TSV, atau hasil salin langsung dari Excel / Google Sheets</label>
+          <textarea
+            id="csv-paste-input"
+            class="input-field mono-input"
+            rows="6"
+            placeholder="NoNota,Tanggal,KodePelanggan,NamaPelanggan,KodeBarang,NamaBarang,HargaSatuan,Jumlah&#10;N-001,2026-05-01,C-01,Budi Santoso,B-10; B-12,Kopi Susu; Roti Bakar,18000; 15000,2; 1"
+          ></textarea>
+
+          <div class="panel-footer-row">
+            <button type="button" id="btn-parse-csv" class="btn btn-primary">
+              Muat Tabel &amp; Deteksi FD Lokal
+            </button>
+            <span class="help-note">Pemisah koma (<code>,</code>), titik koma (<code>;</code>), atau tab terdeteksi otomatis.</span>
+          </div>
+        </div>
+
+        <!-- Tab Panel 2: Gambar / PDF (Gemini AI) -->
+        <div id="tab-ai" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-ai">
+          <div id="ai-key-reminder" class="notice-bar notice-muted">
+            <div class="notice-body">
+              <i class="fa-solid fa-key" aria-hidden="true"></i>
+              <span id="ai-key-reminder-text">Ekstraksi dokumen gambar/PDF membutuhkan Gemini API Key pribadi.</span>
+            </div>
+            <button type="button" id="btn-open-api-from-tab" class="btn btn-secondary btn-compact">Atur API Key</button>
+          </div>
+
+          <button type="button" class="upload-dropzone" id="drop-zone">
+            <i class="fa-solid fa-cloud-arrow-up upload-icon" aria-hidden="true"></i>
+            <span class="upload-title">Klik untuk memilih file atau tarik dokumen ke area ini</span>
+            <span class="help-note">Format didukung: PDF, JPG, PNG, atau WEBP (maksimum 15 MB)</span>
+          </button>
+          <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,application/pdf" hidden />
+
+          <div id="preview-container" class="preview-box hidden">
+            <div class="file-meta-row">
+              <i id="file-icon" class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+              <div class="file-meta-text">
+                <p id="file-name" class="file-meta-name">dokumen.pdf</p>
+                <span id="file-size" class="help-note">0 KB</span>
+              </div>
+            </div>
+            <div id="file-opt-note" class="notice-bar notice-muted hidden" style="margin-bottom: 12px;"></div>
+            <img id="image-preview" src="" alt="Pratinjau dokumen yang diunggah" width="480" height="240" class="image-preview hidden" />
+            <div class="panel-footer-row">
+              <button type="button" id="btn-analyze" class="btn btn-primary">Ekstrak Struktur &amp; FD dengan Gemini</button>
+              <button type="button" id="btn-cancel-analyze" class="btn btn-secondary hidden">Batalkan</button>
+              <span class="help-note">Estimasi waktu: <strong id="estimate-text">-</strong></span>
+            </div>
+
+            <div id="analyze-loading" class="loading-box hidden" role="status" aria-live="polite">
+              <div class="loading-head">
+                <span class="status-spinner" aria-hidden="true"></span>
+                <span id="loading-stage" class="loading-stage">Mengirim dokumen ke Gemini...</span>
+              </div>
+              <div class="progress-track"><div class="progress-bar" id="loading-progress"></div></div>
+              <div class="loading-meta">
+                <span>Berjalan: <strong id="loading-elapsed">0 detik</strong></span>
+                <span>Sisa estimasi: <strong id="loading-remaining">-</strong></span>
+              </div>
+            </div>
+
+            <!-- Panel Error Konkret & Persisten (tidak hilang setelah 5 detik) -->
+            <div id="analyze-error-panel" class="error-diagnostic-panel hidden" role="alert">
+              <div class="error-panel-head">
+                <div class="error-panel-title-wrap">
+                  <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                  <strong id="analyze-error-title">Gagal Memproses Dokumen</strong>
+                </div>
+                <button type="button" id="btn-dismiss-analyze-error" class="btn btn-subtle btn-icon" aria-label="Tutup pesan kesalahan">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              </div>
+              <p id="analyze-error-message" class="error-panel-msg"></p>
+              <p id="analyze-error-suggestion" class="error-panel-suggestion"></p>
+              <div class="error-panel-actions">
+                <button type="button" id="btn-retry-analyze" class="btn btn-primary btn-compact">Coba Lagi</button>
+                <button type="button" id="btn-error-open-key" class="btn btn-secondary btn-compact hidden">Periksa API Key</button>
+              </div>
+              <details id="analyze-error-tech-wrap" class="collapsible-box hidden" style="margin-top: 10px;">
+                <summary>Detail Teknis &amp; Riwayat Percobaan Model</summary>
+                <pre id="analyze-error-details" class="code-viewer" style="margin-top: 8px;"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Panel 3: Tabel Manual -->
+        <div id="tab-manual" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-manual">
+          <div class="manual-grid">
+            <div>
+              <label for="manual-columns-input" class="field-label">Nama Kolom (pisahkan dengan koma)</label>
+              <input type="text" id="manual-columns-input" class="input-field" placeholder="NoFaktur, Tanggal, KodeProduk, NamaProduk, Harga, Qty" />
+            </div>
+            <div>
+              <label for="manual-rows-count" class="field-label">Jumlah Baris Awal</label>
+              <input type="number" id="manual-rows-count" class="input-field" value="3" min="1" max="20" />
+            </div>
+          </div>
+          <div class="panel-footer-row">
+            <button type="button" id="btn-create-manual-table" class="btn btn-primary">Buat Tabel Kosong</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAHAP 02: VERIFIKASI DATA MENTAH & FUNCTIONAL DEPENDENCIES -->
+      <section class="stage-card hidden" id="card-step-2" aria-labelledby="heading-step-2">
+        <div class="stage-head">
+          <span class="stage-index">02</span>
+          <div>
+            <h2 id="heading-step-2">Verifikasi Tabel Mentah &amp; Functional Dependencies (FD)</h2>
+            <p class="stage-desc">Sunting nama kolom atau isi sel langsung pada tabel, lalu pastikan daftar ketergantungan fungsional sesuai aturan bisnis data Anda.</p>
+          </div>
+        </div>
+
+        <div id="simulation-notice" class="notice-bar notice-info hidden">
+          <div class="notice-body">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <span><strong>Data Simulasi AI:</strong> Dokumen hanya memuat skema/kamus data, sehingga baris contoh di bawah dibuat otomatis untuk memvisualisasikan tahapan normalisasi.</span>
+          </div>
+        </div>
+
+        <div id="non-atomic-notice" class="notice-bar notice-warning hidden no-print" role="alert">
+          <div class="notice-body">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <div>
+              <strong>Terdeteksi Sel Multi-Nilai (Melanggar 1NF)</strong>
+              <p id="non-atomic-detail" class="notice-subtext"></p>
+            </div>
+          </div>
+          <button type="button" id="btn-atomize-raw" class="btn btn-primary btn-compact">Atomisasi ke 1NF Sekarang</button>
+        </div>
+
+        <div class="section-toolbar no-print">
+          <h3>Tabel Data Mentah</h3>
+          <div class="toolbar-actions">
+            <button type="button" id="btn-add-row" class="btn btn-secondary btn-compact"><i class="fa-solid fa-plus" aria-hidden="true"></i> Baris</button>
+            <button type="button" id="btn-add-col" class="btn btn-secondary btn-compact" aria-expanded="false" aria-controls="add-col-inline-form"><i class="fa-solid fa-table-columns" aria-hidden="true"></i> Kolom</button>
+            <button type="button" id="btn-auto-detect-fd" class="btn btn-subtle btn-compact"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> Deteksi FD Lokal</button>
+          </div>
+        </div>
+
+        <form id="add-col-inline-form" class="inline-add-bar hidden no-print" novalidate>
+          <div class="inline-add-field">
+            <label for="new-col-name-input" class="field-label">Nama Kolom Baru</label>
+            <input type="text" id="new-col-name-input" class="input-field" placeholder="Contoh: Semester atau HargaSatuan" autocomplete="off" />
+          </div>
+          <div class="inline-add-actions">
+            <button type="submit" class="btn btn-primary btn-compact">Tambah Kolom</button>
+            <button type="button" id="btn-cancel-add-col" class="btn btn-secondary btn-compact">Batal</button>
+          </div>
+        </form>
+
         <div class="table-wrapper">
-          <table id="table-1nf"><thead></thead><tbody></tbody></table>
+          <table id="raw-data-table"><thead></thead><tbody></tbody></table>
         </div>
-      </div>
 
-      <button id="btn-process-2nf-3nf" class="btn-dark" style="margin-top: 28px;">Jalankan Normalisasi 2NF & 3NF</button>
-    </section>
+        <!-- Asymmetric 2-Column FD Workbench -->
+        <div class="fd-workbench">
+          <div class="fd-list-panel">
+            <div class="section-toolbar">
+              <h3>Daftar FD Aktif</h3>
+              <span id="fd-source-badge" class="status-tag status-neutral">FD Aktif</span>
+            </div>
+            <div id="fd-list-container" class="fd-list"></div>
+          </div>
 
-    <!-- Step 7: Normalisasi 2NF & 3NF -->
-    <section class="card hidden" id="card-step-7">
-      <h2><i class="fa-solid fa-diagram-project"></i>Normalisasi 2NF & 3NF</h2>
-      <p class="subtitle">Dekomposisi tabel relasional lengkap dengan pemisahan ketergantungan parsial (2NF), transitif (3NF), serta penetapan <strong>Primary Key (PK)</strong> dan <strong>Foreign Key (FK)</strong>.</p>
+          <div class="fd-editor-panel no-print">
+            <h3>Tambah Aturan FD</h3>
+            <p class="muted-text" style="margin-bottom: 12px;">Setiap perubahan FD langsung dihitung ulang oleh engine 2NF, 3NF, dan BCNF.</p>
 
-      <!-- Legenda Status Kunci -->
-      <div class="key-legend-box" aria-label="Legenda Status Kunci">
-        <span class="legend-title"><i class="fa-solid fa-tags"></i> Status Kunci:</span>
-        <span class="badge badge-pk"><i class="fa-solid fa-key"></i> PK: Primary Key (Kunci Utama)</span>
-        <span class="badge badge-fk"><i class="fa-solid fa-link"></i> FK: Foreign Key (Kunci Tamu / Asing)</span>
-        <span style="font-size:0.78rem; color:var(--text-muted); margin-left:auto;">Kolom PK tabel master yang dirujuk tabel lain berstatus sebagai <strong>FK</strong></span>
-      </div>
+            <div class="fd-form-grid">
+              <div>
+                <label for="fd-lhs" class="field-label">Penentu / Determinant (X)</label>
+                <input type="text" id="fd-lhs" class="input-field mono-input" placeholder="NIM" />
+              </div>
+              <div>
+                <label for="fd-rhs" class="field-label">Ditentukan / Dependent (Y)</label>
+                <input type="text" id="fd-rhs" class="input-field mono-input" placeholder="NamaMhs, Jurusan" />
+              </div>
+            </div>
+            <button type="button" id="btn-add-fd" class="btn btn-secondary btn-compact" style="margin-top: 10px;">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah FD
+            </button>
 
-      <div id="2nf-results" class="flow-sub-section">
-        <h3 class="sub-section-title">Second Normal Form (2NF)</h3>
-        <div class="explanation-card">Memisahkan ketergantungan parsial dari Composite Primary Key.</div>
-        <div id="tables-2nf-container"></div>
-      </div>
+            <details class="collapsible-box" style="margin-top: 14px;">
+              <summary>Terjemahkan Narasi Aturan Bisnis dengan Gemini AI (Opsional)</summary>
+              <div class="collapsible-body">
+                <label for="fd-narrative" class="field-label">Tuliskan ketentuan bisnis dalam kalimat biasa</label>
+                <textarea id="fd-narrative" class="input-field" rows="2" placeholder="Setiap kode dosen menentukan nama dosen secara unik."></textarea>
+                <button type="button" id="btn-parse-narrative" class="btn btn-secondary btn-compact" style="margin-top: 8px;">
+                  Terjemahkan ke FD
+                </button>
+              </div>
+            </details>
+          </div>
+        </div>
 
-      <div class="section-divider"></div>
+        <div class="stage-footer no-print">
+          <button type="button" id="btn-process-unf" class="btn btn-primary">
+            Lanjut ke UNF, 1NF &amp; Analisis Anomali
+          </button>
+        </div>
+      </section>
 
-      <div id="3nf-results" class="flow-sub-section">
-        <h3 class="sub-section-title">Third Normal Form (3NF)</h3>
-        <div class="explanation-card">Memisahkan ketergantungan transitif pada atribut non-primary key.</div>
-        <div id="tables-3nf-container"></div>
-      </div>
+      <!-- TAHAP 03: UNF, 1NF, CANDIDATE KEY & DETEKSI ANOMALI -->
+      <section class="stage-card hidden" id="card-step-3" aria-labelledby="heading-step-3">
+        <div class="stage-head">
+          <span class="stage-index">03</span>
+          <div>
+            <h2 id="heading-step-3">Formulasi UNF, 1NF, Primary Key &amp; Analisis Anomali</h2>
+            <p class="stage-desc">Periksa pengelompokan awal UNF, pastikan Primary Key 1NF valid berdasarkan Candidate Key, lalu tinjau anomali nyata pada data sebelum dekomposisi.</p>
+          </div>
+        </div>
 
-      <button id="btn-process-export" class="btn-dark" style="margin-top: 28px;">Lihat Ringkasan Seluruh Tabel & Ekspor SQL</button>
-    </section>
+        <div class="sub-block">
+          <h3>Unnormalized Form (UNF)</h3>
+          <p class="block-note">Memisahkan atribut header bernilai tunggal dari kelompok atribut yang berulang (<em>repeating group</em>) per entitas transaksi.</p>
+          <div id="unf-display"></div>
+        </div>
 
-    <!-- Step 8: Skema Akhir Dari UNF-3NF & Ekspor SQL -->
-    <section class="card hidden" id="card-step-8">
-      <h2><i class="fa-solid fa-database"></i> 8. Ringkasan Transformasi Skema (UNF s.d 3NF) & Ekspor SQL</h2>
-      <p class="subtitle">Rekapitulasi struktur tabel dari bentuk awal hingga normalisasi lengkap beserta kueri DDL SQL.</p>
+        <hr class="hairline" />
 
-      <div id="all-stages-summary" style="display: flex; flex-direction: column; gap: 24px; margin-bottom: 32px;"></div>
+        <div class="sub-block">
+          <h3>First Normal Form (1NF) &amp; Pemilihan Primary Key</h3>
+          <p class="block-note">Setiap sel bernilai atomik. Pilih satu atau beberapa kolom sebagai Primary Key, atau klik saran Candidate Key di bawah.</p>
 
-      <hr style="border: none; border-top: 1px solid var(--border-subtle); margin: 28px 0;" />
+          <div id="pk-validation-box" class="validation-box" aria-live="polite"></div>
 
-      <h3>Kueri DDL SQL & JSON Schema</h3>
-      <div class="export-actions" style="display: flex; gap: 10px; margin: 16px 0;">
-        <button id="btn-copy-sql" class="btn-dark"><i class="fa-solid fa-copy"></i> Salin SQL</button>
-        <button id="btn-download-sql" class="btn-outline"><i class="fa-solid fa-download"></i> Unduh File .sql</button>
-        <button id="btn-export-json" class="btn-outline"><i class="fa-solid fa-file-code"></i> Ekspor JSON</button>
-      </div>
+          <div class="pk-picker-group no-print">
+            <span class="field-label">Klik kolom untuk menandai Primary Key:</span>
+            <div id="pk-selector-buttons" class="pk-chip-list"></div>
+          </div>
 
-      <pre id="sql-output"></pre>
-    </section>
+          <div class="table-wrapper">
+            <table id="table-1nf"><thead></thead><tbody></tbody></table>
+          </div>
+        </div>
 
-    <!-- Footnote & Editable Watermark -->
-    <footer class="app-footer">
-      <div class="footer-content">
-        <p class="footer-brand">
-          <i class="fa-solid fa-database"></i> <strong>© 2026 Fahrizaa · Relational Data Normalizer</strong>
-        </p>
-        <small class="footer-note">Ditenagai oleh Google Gemini Multimodal API</small>
-      </div>
+        <hr class="hairline" />
+
+        <div class="sub-block">
+          <h3>Analisis Anomali pada Tabel 1NF</h3>
+          <p class="block-note">Bukti konkret dari data Anda mengapa tabel 1NF perlu dipecah ke 2NF dan 3NF.</p>
+          <div id="anomaly-panel" class="anomaly-grid"></div>
+        </div>
+
+        <div class="stage-footer no-print">
+          <button type="button" id="btn-process-2nf-3nf" class="btn btn-primary">
+            Jalankan Normalisasi 2NF, 3NF, BCNF &amp; Bangun ERD
+          </button>
+        </div>
+      </section>
+
+      <!-- TAHAP 04: 2NF, 3NF & BCNF -->
+      <section class="stage-card hidden" id="card-step-4" aria-labelledby="heading-step-4">
+        <div class="stage-head">
+          <span class="stage-index">04</span>
+          <div>
+            <h2 id="heading-step-4">Dekomposisi 2NF, 3NF &amp; Evaluasi BCNF</h2>
+            <p class="stage-desc">Hasil pemecahan tabel deterministik beserta alasan matematis tiap langkah dan uji properti Lossless Join serta Dependency Preservation.</p>
+          </div>
+        </div>
+
+        <div class="key-legend-bar" aria-label="Legenda Status Kunci">
+          <div class="legend-items">
+            <span class="badge badge-pk">PK: Primary Key</span>
+            <span class="badge badge-pfk">PK+FK: Composite PK &amp; Foreign Key</span>
+            <span class="badge badge-fk">FK: Foreign Key</span>
+          </div>
+          <div class="legend-control no-print">
+            <label for="key-display-mode-select" class="inline-label">Tampilan Kunci:</label>
+            <select id="key-display-mode-select" class="select-field">
+              <option value="academic">Akademis (PK+FK)</option>
+              <option value="compact">Ringkas (FK saja)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <h3>Second Normal Form (2NF)</h3>
+          <p class="block-note">Memisahkan atribut non-key yang hanya bergantung pada sebagian Primary Key komposit (<em>Partial Dependency</em>).</p>
+          <div id="steps-2nf-box" class="proof-panel"></div>
+          <div id="tables-2nf-container"></div>
+        </div>
+
+        <hr class="hairline" />
+
+        <div class="sub-block">
+          <h3>Third Normal Form (3NF)</h3>
+          <p class="block-note">Memisahkan atribut non-key yang bergantung pada atribut non-key lain (<em>Transitive Dependency</em>).</p>
+          <div id="steps-3nf-box" class="proof-panel"></div>
+          <div id="verification-3nf-box" class="verification-strip"></div>
+          <div id="tables-3nf-container"></div>
+        </div>
+
+        <hr class="hairline" />
+
+        <div class="sub-block">
+          <h3>Evaluasi Boyce-Codd Normal Form (BCNF)</h3>
+          <p class="block-note">Memastikan setiap determinan FD non-trivial merupakan superkey pada tabelnya.</p>
+          <div id="bcnf-status-box"></div>
+          <div id="verification-bcnf-box" class="verification-strip hidden"></div>
+          <div id="tables-bcnf-container"></div>
+        </div>
+
+        <div class="stage-footer no-print">
+          <button type="button" id="btn-jump-erd" class="btn btn-secondary">Lihat Diagram ERD</button>
+          <button type="button" id="btn-process-export" class="btn btn-primary">Lanjut ke SQL &amp; Ekspor Laporan</button>
+        </div>
+      </section>
+
+      <!-- TAHAP 05: DIAGRAM ERD & STATUS RELASI -->
+      <section class="stage-card hidden" id="card-step-5" aria-labelledby="heading-step-5">
+        <div class="stage-head">
+          <span class="stage-index">05</span>
+          <div>
+            <h2 id="heading-step-5">Entity Relationship Diagram (ERD) &amp; Status Relasi</h2>
+            <p class="stage-desc">Diagram relasi entitas dengan notasi Crow's Foot beserta label kardinalitas eksplisit (<code>1:N</code>, <code>1:1</code>, dan deteksi jembatan <code>M:N</code>).</p>
+          </div>
+        </div>
+
+        <div class="section-toolbar no-print">
+          <div class="erd-stage-picker">
+            <label for="erd-direction-select" class="inline-label">Arah Layout:</label>
+            <select id="erd-direction-select" class="select-field">
+              <option value="TB">Atas ke Bawah (TB)</option>
+              <option value="LR">Kiri ke Kanan (LR)</option>
+            </select>
+            <label for="erd-stage-select" id="erd-stage-label" class="inline-label hidden">Skema ERD:</label>
+            <select id="erd-stage-select" class="select-field hidden">
+              <option value="3nf">Skema 3NF</option>
+              <option value="bcnf">Skema BCNF</option>
+            </select>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" id="btn-download-erd-svg" class="btn btn-secondary btn-compact"><i class="fa-solid fa-file-code" aria-hidden="true"></i> Unduh SVG</button>
+            <button type="button" id="btn-download-erd-png" class="btn btn-secondary btn-compact"><i class="fa-solid fa-image" aria-hidden="true"></i> Unduh PNG</button>
+            <button type="button" id="btn-copy-mermaid" class="btn btn-subtle btn-compact"><i class="fa-solid fa-copy" aria-hidden="true"></i> Salin Mermaid</button>
+          </div>
+        </div>
+
+        <div id="erd-diagram-container" class="erd-frame" aria-label="Diagram Entity Relationship"></div>
+
+        <!-- Ringkasan Status Relasi & Kardinalitas -->
+        <div class="sub-block" style="margin-top: 20px;">
+          <h3>Ringkasan Status Relasi &amp; Kardinalitas</h3>
+          <div id="erd-relations-summary"></div>
+        </div>
+
+        <details class="collapsible-box no-print" style="margin-top: 14px;">
+          <summary>Lihat Kode Sumber Mermaid (erDiagram)</summary>
+          <pre id="mermaid-code-output" class="code-viewer"></pre>
+        </details>
+      </section>
+
+      <!-- TAHAP 06: RINGKASAN SKEMA, SQL MULTI-DIALEK & EKSPOR LAPORAN -->
+      <section class="stage-card hidden" id="card-step-6" aria-labelledby="heading-step-6">
+        <div class="stage-head">
+          <span class="stage-index">06</span>
+          <div>
+            <h2 id="heading-step-6">Ringkasan Skema, SQL Multi-Dialek &amp; Ekspor Laporan</h2>
+            <p class="stage-desc">Unduh kueri DDL dan <code>INSERT INTO</code> sesuai DBMS pilihan Anda, skema DBML untuk <em>dbdiagram.io</em>, laporan Markdown, atau cetak langsung ke PDF.</p>
+          </div>
+        </div>
+
+        <div class="sql-control-strip no-print">
+          <div class="control-item">
+            <label for="sql-dialect-select" class="inline-label">Dialek SQL:</label>
+            <select id="sql-dialect-select" class="select-field">
+              <option value="mysql">MySQL / MariaDB</option>
+              <option value="postgresql">PostgreSQL</option>
+              <option value="sqlite">SQLite 3</option>
+            </select>
+          </div>
+
+          <div class="control-item hidden" id="export-stage-group">
+            <label for="export-stage-select" class="inline-label">Skema Target:</label>
+            <select id="export-stage-select" class="select-field">
+              <option value="3nf">3NF (Default)</option>
+              <option value="bcnf">BCNF</option>
+            </select>
+          </div>
+
+          <label class="checkbox-label" for="chk-include-inserts">
+            <input type="checkbox" id="chk-include-inserts" checked />
+            <span>Sertakan <code>INSERT INTO</code> (data sampel)</span>
+          </label>
+        </div>
+
+        <div class="export-bar no-print">
+          <button type="button" id="btn-copy-sql" class="btn btn-primary"><i class="fa-solid fa-copy" aria-hidden="true"></i> Salin SQL</button>
+          <button type="button" id="btn-download-sql" class="btn btn-secondary"><i class="fa-solid fa-download" aria-hidden="true"></i> Unduh .sql</button>
+          <button type="button" id="btn-download-dbml" class="btn btn-secondary"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Unduh .dbml</button>
+          <button type="button" id="btn-download-md" class="btn btn-secondary"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Laporan .md</button>
+          <button type="button" id="btn-print-pdf" class="btn btn-secondary"><i class="fa-solid fa-print" aria-hidden="true"></i> Cetak / PDF</button>
+          <button type="button" id="btn-export-json" class="btn btn-subtle"><i class="fa-solid fa-file-code" aria-hidden="true"></i> Ekspor .json</button>
+        </div>
+
+        <div class="sub-block">
+          <h3>Kueri SQL (DDL &amp; DML)</h3>
+          <pre id="sql-output" class="code-viewer code-viewer-tall"></pre>
+        </div>
+
+        <details class="collapsible-box no-print" style="margin-top: 14px;">
+          <summary>Pratinjau Kode DBML (untuk dbdiagram.io)</summary>
+          <pre id="dbml-output" class="code-viewer"></pre>
+        </details>
+
+        <details class="collapsible-box" style="margin-top: 14px;" open>
+          <summary>Rekapitulasi Struktur Tabel (UNF s.d. Skema Akhir)</summary>
+          <div id="all-stages-summary" class="summary-stack"></div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p><strong>Relational Data Normalizer</strong> &middot; Fahrizaa &copy; 2026</p>
+      <p class="muted-text">Engine Normalisasi Deterministik (UNF, 1NF, 2NF, 3NF, BCNF) dan Integrasi Opsional Google Gemini API</p>
     </footer>
   </div>
 
-  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast-region" class="toast-region no-print" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- In-Page Confirmation Modal (pengganti window.confirm) -->
+  <div id="app-modal-backdrop" class="modal-backdrop hidden no-print" role="presentation">
+    <div id="app-modal" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="app-modal-title" aria-describedby="app-modal-message">
+      <div class="modal-header">
+        <h3 id="app-modal-title">Konfirmasi Tindakan</h3>
+        <button type="button" id="btn-modal-close" class="btn btn-subtle btn-icon" aria-label="Tutup dialog konfirmasi">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p id="app-modal-message" class="modal-message"></p>
+      <div class="modal-footer">
+        <button type="button" id="btn-modal-cancel" class="btn btn-secondary">Batal</button>
+        <button type="button" id="btn-modal-confirm" class="btn btn-primary">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking scripts at end of body -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/data-io.js"></script>
+  <script src="js/normalization-engine.js"></script>
+  <script src="js/exporters.js"></script>
+  <script src="js/gemini-client.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
